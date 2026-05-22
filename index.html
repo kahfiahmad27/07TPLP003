@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Ujian Online Pemrograman Web</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 20px; display: flex; justify-content: center; }
+        .container { max-width: 800px; width: 100%; }
+        .card { background: var(--card-bg); padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h1, h2 { margin-bottom: 20px; text-align: center; color: #0f172a; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; }
+        input[type="text"] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 16px; }
+        .btn { display: block; width: 100%; padding: 12px; background-color: var(--primary); color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        .btn:hover { background-color: var(--primary-hover); }
+        .hidden { display: none; }
+        .question-block { margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .question-text { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+        .options-group { display: flex; flex-direction: column; gap: 8px; }
+        .option-label { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; transition: background 0.2s; }
+        .option-label:hover { background-color: #f1f5f9; }
+        .option-label input { width: 18px; height: 18px; }
+        .summary-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .summary-box p { margin-bottom: 8px; font-size: 16px; }
+        .score-badge { font-size: 24px; font-weight: bold; color: #16a34a; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- 1. HALAMAN LOGIN SEBELUM UJIAN -->
+    <div id="auth-card" class="card">
+        <h1>Ujian Online Pemrograman Web</h1>
+        <form id="identity-form" onsubmit="startExam(event)">
+            <div class="form-group">
+                <label for="nama">Nama Lengkap</label>
+                <input type="text" id="nama" required placeholder="Masukkan nama lengkap">
+            </div>
+            <div class="form-group">
+                <label for="nim">NIM</label>
+                <input type="text" id="nim" required placeholder="Masukkan NIM">
+            </div>
+            <div class="form-group">
+                <label for="kelas">Kelas</label>
+                <input type="text" id="kelas" required placeholder="Masukkan kelas (contoh: 07TPLE001)">
+            </div>
+            <button type="submit" class="btn" style="margin-top: 10px;">Mulai Ujian</button>
+        </form>
+    </div>
+
+    <!-- 2. HALAMAN SOAL UJIAN -->
+    <div id="exam-card" class="card hidden">
+        <h2 id="exam-title">Lembar Soal Ujian</h2>
+        <div style="margin-bottom: 20px; padding: 10px; background: #eff6ff; border-radius: 6px; font-size: 14px;" id="user-bar"></div>
+        <form id="quiz-form" onsubmit="submitExam(event)">
+            <div id="questions-container"></div>
+            <button type="submit" class="btn">Kirim Jawaban</button>
+        </form>
+    </div>
+
+    <!-- 3. HALAMAN HASIL UJIAN -->
+    <div id="result-card" class="card hidden">
+        <h2>Hasil Ujian Anda</h2>
+        <div class="summary-box">
+            <p><strong>Nama:</strong> <span id="res-nama"></span></p>
+            <p><strong>NIM:</strong> <span id="res-nim"></span></p>
+            <p><strong>Kelas:</strong> <span id="res-kelas"></span></p>
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #bbf7d0;">
+            <p><strong>Total Soal:</strong> 50</p>
+            <p><strong>Jawaban Benar:</strong> <span id="res-benar"></span></p>
+            <p><strong>Jawaban Salah:</strong> <span id="res-salah"></span></p>
+            <div class="score-badge">Nilai Akhir: <span id="res-nilai"></span></div>
+        </div>
+        <button onclick="location.reload()" class="btn">Kembali ke Halaman Utama</button>
+    </div>
+
+</div>
+
+<script>
+// Data 50 Soal Pemrograman Web (HTML, CSS, JS, PHP, MySQL)
+const quizData = [
+    { q: "Tag HTML yang digunakan untuk membuat judul utama pada halaman web adalah...", a: ["&lt;h6&gt;", "&lt;head&gt;", "&lt;h1&gt;", "&lt;header&gt."], c: 2 },
+    { q: "Atribut HTML mana yang digunakan untuk menentukan URL halaman tujuan pada sebuah link?", a: ["src", "href", "link", "alt"], c: 1 },
+    { q: "Karakter apa yang digunakan untuk menunjukkan tag penutup dalam HTML?", a: ["/", "&lt;", "*", "\\"], c: 0 },
+    { q: "Tag HTML yang benar untuk membuat baris baru (line break) adalah...", a: ["&lt;break&gt;", "&lt;lb&gt;", "&lt;br&gt;", "&lt;newline&gt;"], c: 2 },
+    { q: "Untuk membuat daftar berurutan (numbered list), tag HTML yang digunakan adalah...", a: ["&lt;ul&gt;", "&lt;ol&gt;", "&lt;list&gt;", "&lt;dl&gt;"], c: 1 },
+    { q: "Tag HTML yang digunakan untuk menyisipkan gambar adalah...", a: ["&lt;image&gt;", "&lt;picture&gt;", "&lt;src&gt;", "&lt;img&gt;"], c: 3 },
+    { q: "Atribut mana yang wajib ada pada tag &lt;img&gt; untuk aksesibilitas jika gambar gagal dimuat?", a: ["title", "id", "alt", "class"], c: 2 },
+    { q: "Tag HTML untuk membuat tabel adalah...", a: ["&lt;table&gt;", "&lt;tab&gt;", "&lt;grid&gt;", "&lt;tabel&gt;"], c: 0 },
+    { q: "Tag HTML yang digunakan untuk membuat input teks pada form adalah...", a: ["&lt;text-input&gt;", "&lt;input type='text'&gt;", "&lt;input type='textarea'&gt;", "&lt;textfield&gt;"], c: 1 },
+    { q: "Elemen HTML mana yang digunakan untuk memutar video?", a: ["&lt;media&gt;", "&lt;video&gt;", "&lt;movie&gt;", "&lt;play&gt;"], c: 1 },
+    
+    { q: "Apa kepanjangan dari CSS?", a: ["Computer Style Sheets", "Creative Style Sheets", "Cascading Style Sheets", "Colorful Style Sheets"], c: 2 },
+    { q: "Di bagian dokumen HTML mana tempat yang benar untuk merujuk ke lembar gaya eksternal?", a: ["Di dalam elemen &lt;body&gt;", "Di bagian paling akhir dokumen", "Di dalam elemen &lt;head&gt;", "Di dalam elemen &lt;meta&gt;"], c: 2 },
+    { q: "Tag HTML mana yang digunakan untuk menentukan internal style sheet?", a: ["&lt;css&gt;", "&lt;style&gt;", "&lt;script&gt;", "&lt;design&gt;"], c: 1 },
+    { q: "Sintaks CSS yang benar untuk mengubah warna latar belakang body menjadi merah adalah...", a: ["body {background-color: red;}", "body:color = red;", "{body;background-color:red;}", "body {bg: red;}"], c: 0 },
+    { q: "Bagaimana cara menambahkan komentar dalam file CSS?", a: ["// ini komentar", "' ini komentar", "&lt;!-- ini komentar --&gt;", "/* ini komentar */"], c: 3 },
+    { q: "Properti CSS yang digunakan untuk mengubah warna teks adalah...", a: ["text-color", "color", "font-color", "content-color"], c: 1 },
+    { q: "Properti CSS yang mengontrol ukuran teks adalah...", a: ["text-style", "font-style", "text-size", "font-size"], c: 3 },
+    { q: "Bagaimana cara membuat teks menjadi tebal (bold) menggunakan CSS?", a: ["font-weight: bold;", "text-style: bold;", "font: bold;", "font-thickness: bold;"], c: 0 },
+    { q: "Properti CSS mana yang digunakan untuk mengatur jarak di luar elemen (jarak antar elemen)?", a: ["padding", "margin", "border", "spacing"], c: 1 },
+    { q: "Properti CSS mana yang digunakan untuk mengatur jarak di dalam elemen (antara konten dan border)?", a: ["padding", "margin", "spacing", "inner-margin"], c: 0 },
+    
+    { q: "Bagaimana cara menulis pernyataan 'Hello World' di dalam kotak peringatan (alert) JavaScript?", a: ["msg('Hello World');", "alertBox('Hello World');", "alert('Hello World');", "console.log('Hello World');"], c: 2 },
+    { q: "Di dalam elemen HTML mana kode JavaScript harus dimasukkan?", a: ["&lt;script&gt;", "&lt;javascript&gt;", "&lt;js&gt;", "&lt;code&gt;"], c: 0 },
+    { q: "Bagaimana cara membuat fungsi di JavaScript?", a: ["function:myFunction()", "function myFunction()", "create myFunction()", "def myFunction()"], c: 1 },
+    { q: "Bagaimana cara memanggil fungsi bernama 'myFunction'?", a: ["call myFunction()", "myFunction()", "execute myFunction()", "run myFunction"], c: 1 },
+    { q: "Bagaimana cara menulis conditional statement 'IF' di JavaScript?", a: ["if i = 5 then", "if i == 5 then", "if (i == 5)", "if i = 5"], c: 2 },
+    { q: "Operator mana yang digunakan untuk membandingkan nilai sekaligus tipe data di JavaScript?", a: ["=", "==", "===", "!="], c: 2 },
+    { q: "Bagaimana cara menambahkan komentar satu baris di JavaScript?", a: ["&lt;!-- ini komentar --&gt;", "// ini komentar", "/* ini komentar */", "# ini komentar"], c: 1 },
+    { q: "Karakter mana yang digunakan untuk membuka dan menutup blok kode JavaScript?", a: ["Kurung siku [ ]", "Kurung biasa ( )", "Kurung kurawal { }", "Tanda petik \" \""], c: 2 },
+    { q: "Cara yang benar untuk mendeklarasikan variabel lokal yang nilainya bisa diubah di JavaScript adalah...", a: ["var atau let", "constant", "dim", "int"], c: 0 },
+    { q: "Metode JavaScript mana yang digunakan untuk memilih elemen HTML berdasarkan atribut ID-nya?", a: ["document.getElementsByClassName()", "document.querySelector()", "document.getElementById()", "document.targetId()"], c: 2 },
+    
+    { q: "Apa kepanjangan dari PHP?", a: ["Personal Home Page", "PHP: Hypertext Preprocessor", "Private Hypertext Processor", "Precompiled Hypertext Page"], c: 1 },
+    { q: "Sintaks penulisan kode PHP yang benar diawali dan diakhiri dengan...", a: ["&lt;script&gt; ... &lt;/script&gt;", "&lt;?php ... ?&gt;", "&lt;? ... ?&gt;", "&lt;&amp; ... &amp;&gt;"], c: 1 },
+    { q: "Setiap variabel dalam PHP selalu diawali dengan simbol...", a: ["#", "@", "&amp;", "$"], c: 3 },
+    { q: "Pernyataan mana yang digunakan untuk menampilkan output teks di PHP?", a: ["echo", "print_out", "document.write", "response.write"], c: 0 },
+    { q: "Karakter apa yang wajib digunakan untuk mengakhiri setiap baris pernyataan di PHP?", a: ["Titik (.)", "Titik dua (:)", "Koma (,)", "Titik koma (;)"], c: 3 },
+    { q: "Fungsi bawaan PHP yang digunakan untuk menghitung jumlah karakter dalam sebuah string adalah...", a: ["strlen()", "count()", "strpos()", "wordcount()"], c: 0 },
+    { q: "Fungsi bawaan PHP untuk menggabungkan elemen array menjadi satu string adalah...", a: ["explode()", "implode()", "split()", "merge()"], c: 1 },
+    { q: "Superglobal variabel PHP mana yang digunakan untuk mengumpulkan data form setelah dikirim melalui metode HTTP POST?", a: ["$_GET", "$_POST", "$_REQUEST", "$_SERVER"], c: 1 },
+    { q: "Bagaimana cara membuat komentar satu baris di PHP?", a: ["// atau #", "/* */", "&lt;!-- --&gt;", "'"], c: 0 },
+    { q: "Fungsi PHP untuk memulai atau melanjutkan sebuah session adalah...", a: ["session_open()", "session_start()", "session_init()", "session_create()"], c: 1 },
+    
+    { q: "Apa singkatan dari SQL?", a: ["Structured Query Language", "Strong Query Language", "Sequential Query Language", "Standard Query Language"], c: 0 },
+    { q: "Perintah SQL mana yang digunakan untuk mengambil data dari database?", a: ["GET", "OPEN", "SELECT", "EXTRACT"], c: 2 },
+    { q: "Perintah SQL mana yang digunakan untuk memperbarui data yang sudah ada di database?", a: ["SAVE", "UPDATE", "MODIFY", "ALTER"], c: 1 },
+    { q: "Perintah SQL mana yang digunakan untuk menghapus data dari database?", a: ["REMOVE", "DROP", "CLEAR", "DELETE"], c: 3 },
+    { q: "Perintah SQL mana yang digunakan untuk menambahkan data baru ke dalam database?", a: ["INSERT INTO", "ADD NEW", "MAKE", "UPDATE INTO"], c: 0 },
+    { q: "Ekstensi ekstensi database PHP terbaru dan direkomendasikan untuk mengakses MySQL adalah...", a: ["mysql", "mysqli_ dan PDO", "access", "sql_connect"], c: 1 },
+    { q: "Metode HTTP mana yang mengirimkan data form secara terlihat pada URL di browser?", a: ["POST", "GET", "PUT", "DELETE"], c: 1 },
+    { q: "Fungsi PHP untuk mengenkripsi password menjadi hash satu arah yang aman adalah...", a: ["md5()", "sha1()", "password_hash()", "encrypt()"], c: 2 },
+    { q: "Arsitektur aplikasi web MVC merupakan singkatan dari...", a: ["Model-View-Controller", "Main-Variable-Core", "Module-View-Component", "Migration-Value-Class"], c: 0 },
+    { q: "Status kode HTTP 404 memiliki arti...", a: ["Internal Server Error", "Success / OK", "Forbidden Access", "Not Found / Halaman tidak ditemukan"], c: 3 }
+];
+
+let userData = { nama: "", nim: "", kelas: "" };
+
+// Fungsi untuk memulai ujian
+function startExam(event) {
+    event.preventDefault();
+    userData.nama = document.getElementById('nama').value;
+    userData.nim = document.getElementById('nim').value;
+    userData.kelas = document.getElementById('kelas').value;
+
+    document.getElementById('auth-card').classList.add('hidden');
+    document.getElementById('exam-card').classList.remove('hidden');
+    
+    document.getElementById('user-bar').innerHTML = `<strong>Peserta:</strong> ${userData.nama} | <strong>NIM:</strong> ${userData.nim} | <strong>Kelas:</strong> ${userData.kelas}`;
+    
+    renderQuestions();
+    window.scrollTo(0, 0);
+}
+
+// Fungsi merender 50 soal ke HTML
+function renderQuestions() {
+    const container = document.getElementById('questions-container');
+    container.innerHTML = "";
+    
+    quizData.forEach((item, index) => {
+        const qBlock = document.createElement('div');
+        qBlock.className = 'question-block';
+        
+        const qText = document.createElement('div');
+        qText.className = 'question-text';
+        qText.innerHTML = `${index + 1}. ${item.q}`;
+        qBlock.appendChild(qText);
+        
+        const optionsGroup = document.createElement('div');
+        optionsGroup.className = 'options-group';
+        
+        item.a.forEach((option, oIndex) => {
+            const label = document.createElement('label');
+            label.className = 'option-label';
+            
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = `question_${index}`;
+            radio.value = oIndex;
+            radio.required = true; // Memaksa semua soal dijawab
+            
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(` ${String.fromCharCode(65 + oIndex)}. ${option}`));
+            optionsGroup.appendChild(label);
+        });
+        
+        qBlock.appendChild(optionsGroup);
+        container.appendChild(qBlock);
+    });
+}
+
+// Fungsi menghitung nilai dan menampilkan hasil ujian
+function submitExam(event) {
+    event.preventDefault();
+    
+    let totalBenar = 0;
+    
+    quizData.forEach((item, index) => {
+        const selected = document.querySelector(`input[name="question_${index}"]:checked`);
+        if (selected && parseInt(selected.value) === item.c) {
+            totalBenar++;
+        }
+    });
+    
+    let totalSalah = quizData.length - totalBenar;
+    let nilaiAkhir = (totalBenar / quizData.length) * 100;
+
+    // Tampilkan data ke halaman hasil
+    document.getElementById('res-nama').innerText = userData.nama;
+    document.getElementById('res-nim').innerText = userData.nim;
+    document.getElementById('res-kelas').innerText = userData.kelas;
+    document.getElementById('res-benar').innerText = totalBenar;
+    document.getElementById('res-salah').innerText = totalSalah;
+    document.getElementById('res-nilai').innerText = nilaiAkhir.toFixed(1);
+
+    document.getElementById('exam-card').classList.add('hidden');
+    document.getElementById('result-card').classList.remove('hidden');
+    window.scrollTo(0, 0);
+}
+</script>
+
+</body>
+</html>
